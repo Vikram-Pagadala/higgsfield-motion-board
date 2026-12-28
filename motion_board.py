@@ -103,10 +103,13 @@ def cards(rows):
     return result
 
 
+def card_text(card):
+    return f"Shot {card['order']:02d} [{card['id']}]\n{card['prompt']}"
+
+
 def as_text(title, ordered):
     sections = [f"Motion board: {title} ({len(ordered)} shots)"]
-    for card in ordered:
-        sections.append(f"Shot {card['order']:02d} [{card['id']}]\n{card['prompt']}")
+    sections.extend(card_text(card) for card in ordered)
     return "\n\n".join(sections) + "\n"
 
 
@@ -114,7 +117,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", help="Local JSON planning board")
     parser.add_argument("--format", choices=("text", "json"), default="text")
-    parser.add_argument("--check-only", action="store_true", help="Validate without rendering prompts")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-only", action="store_true", help="Validate without rendering prompts")
+    mode.add_argument("--shot", metavar="ID", help="Emit one card with its original shot number")
     args = parser.parse_args(argv)
     try:
         title, rows = validate(read_board(args.board))
@@ -122,8 +127,14 @@ def main(argv=None):
             print(f"Valid: {len(rows)} shots")
         else:
             ordered = cards(rows)
+            if args.shot is not None:
+                ordered = [card for card in ordered if card["id"] == args.shot]
+                if not ordered:
+                    raise InvalidBoard(f"unknown shot ID: {args.shot!r}")
             if args.format == "json":
                 print(json.dumps({"title": title, "cards": ordered}, ensure_ascii=False, indent=2))
+            elif args.shot is not None:
+                print(card_text(ordered[0]))
             else:
                 sys.stdout.write(as_text(title, ordered))
         return 0

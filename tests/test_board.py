@@ -80,15 +80,40 @@ class MotionBoardTests(unittest.TestCase):
         _, rows = validate(p)
         self.assertIn("Cerámica", cards(rows)[0]["prompt"])
 
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE), *args],
+                              capture_output=True, text=True)
+
     def test_cli_json(self):
-        run = subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE),
-                              "--format", "json"], capture_output=True, text=True)
+        run = self.run_cli("--format", "json")
         self.assertEqual(run.returncode, 0)
         self.assertEqual(len(json.loads(run.stdout)["cards"]), 3)
 
+    def test_cli_shot_text(self):
+        title, rows = validate(self.board)
+        full = self.run_cli()
+        self.assertEqual(full.returncode, 0)
+        self.assertEqual(full.stdout, as_text(title, cards(rows)))
+        run = self.run_cli("--shot", "wheel")
+        self.assertEqual(run.returncode, 0)
+        self.assertEqual(run.stdout, "Shot 02 [wheel]\n" + cards(rows)[1]["prompt"] + "\n")
+
+    def test_cli_shot_json(self):
+        title, rows = validate(self.board)
+        run = self.run_cli("--shot", "wheel", "--format", "json")
+        self.assertEqual(run.returncode, 0)
+        self.assertEqual(json.loads(run.stdout), {"title": title, "cards": [cards(rows)[1]]})
+
+    def test_cli_invalid_shot(self):
+        run = self.run_cli("--shot", "missing")
+        self.assertEqual(run.returncode, 1)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("unknown shot ID", run.stderr)
+        self.assertEqual(self.run_cli("--shot").returncode, 2)
+        self.assertEqual(self.run_cli("--shot", "wheel", "--check-only").returncode, 2)
+
     def test_cli_check(self):
-        run = subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE),
-                              "--check-only"], capture_output=True, text=True)
+        run = self.run_cli("--check-only")
         self.assertEqual((run.returncode, run.stdout), (0, "Valid: 3 shots\n"))
 
     def test_cli_invalid_and_missing_file(self):

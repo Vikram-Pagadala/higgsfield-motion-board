@@ -19,7 +19,9 @@ python -m unittest discover -s tests -v
 
 Expected validation: `Valid: 3 shots`. Copy the text of one card into the interface yourself after choosing the actual model and its controls.
 
-Example card (from original example):
+Run `python motion_board.py examples/coastal.json --shot wheel` to print just the card below.
+`--shot ID` validates the whole board and keeps the original shot number. Add `--format json`
+for a one-card report. An unknown ID exits with status 1. Use `--check-only` separately.
 
 ```text
 Shot 02 [wheel]
