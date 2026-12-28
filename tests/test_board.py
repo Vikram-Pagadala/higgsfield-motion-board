@@ -80,15 +80,58 @@ class MotionBoardTests(unittest.TestCase):
         _, rows = validate(p)
         self.assertIn("Cerámica", cards(rows)[0]["prompt"])
 
+    def run_cli(self, *args, board=FIXTURE):
+        return subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(board), *args],
+                              capture_output=True, text=True)
+
+    def test_cli_shot_text(self):
+        run = self.run_cli("--shot", "wheel")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        _, rows = validate(self.board)
+        self.assertEqual(run.stdout, f"Shot 02 [wheel]\n{cards(rows)[1]['prompt']}\n")
+
+    def test_cli_shot_json(self):
+        run = self.run_cli("--shot", "finish", "--format", "json")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        title, rows = validate(self.board)
+        self.assertEqual(json.loads(run.stdout), {"title": title, "cards": [cards(rows)[2]]})
+
+    def test_cli_unknown_shot(self):
+        for options in ([], ["--format", "json"], ["--check-only"]):
+            with self.subTest(options=options):
+                run = self.run_cli("--shot", "Wheel", *options)
+                self.assertEqual((run.returncode, run.stdout), (1, ""))
+                self.assertIn("unknown shot ID", run.stderr)
+
+    def test_cli_shot_requires_id(self):
+        run = self.run_cli("--shot")
+        self.assertEqual((run.returncode, run.stdout), (2, ""))
+
+    def test_cli_shot_validates_whole_board(self):
+        self.board["shots"][2]["pace"] = "still"
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "board.json"
+            path.write_text(json.dumps(self.board))
+            run = self.run_cli("--shot", "arrival", board=path)
+        self.assertEqual((run.returncode, run.stdout), (1, ""))
+        self.assertIn("shots[2]", run.stderr)
+
+    def test_cli_check_selected_shot(self):
+        run = self.run_cli("--check-only", "--shot", "wheel")
+        self.assertEqual((run.returncode, run.stdout), (0, "Valid: 3 shots\n"))
+
+    def test_cli_default_text(self):
+        run = self.run_cli()
+        title, rows = validate(self.board)
+        self.assertEqual((run.returncode, run.stdout), (0, as_text(title, cards(rows))))
+
     def test_cli_json(self):
-        run = subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE),
-                              "--format", "json"], capture_output=True, text=True)
+        run = self.run_cli("--format", "json")
         self.assertEqual(run.returncode, 0)
         self.assertEqual(len(json.loads(run.stdout)["cards"]), 3)
 
     def test_cli_check(self):
-        run = subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE),
-                              "--check-only"], capture_output=True, text=True)
+        run = self.run_cli("--check-only")
         self.assertEqual((run.returncode, run.stdout), (0, "Valid: 3 shots\n"))
 
     def test_cli_invalid_and_missing_file(self):
@@ -99,8 +142,7 @@ class MotionBoardTests(unittest.TestCase):
                     path.write_text('{"title":"x","title":"y"}')
                 else:
                     path.unlink()
-                run = subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(path)],
-                                     capture_output=True, text=True)
+                run = self.run_cli(board=path)
                 self.assertEqual(run.returncode, 1)
                 self.assertEqual(run.stdout, "")
                 self.assertIn("Invalid:", run.stderr)

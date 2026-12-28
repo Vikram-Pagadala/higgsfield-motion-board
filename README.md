@@ -14,12 +14,16 @@ Python 3.10+; no third-party dependencies.
 python motion_board.py examples/coastal.json --check-only
 python motion_board.py examples/coastal.json > prompt-cards.txt
 python motion_board.py examples/coastal.json --format json > prompt-cards.json
+python motion_board.py examples/coastal.json --shot wheel
+python motion_board.py examples/coastal.json --shot wheel --format json
 python -m unittest discover -s tests -v
 ```
 
 Expected validation: `Valid: 3 shots`. Copy the text of one card into the interface yourself after choosing the actual model and its controls.
 
-Example card (from original example):
+Use `--shot ID` to select one card by its exact, case-sensitive ID. The CLI validates the whole board first. The selected card keeps its original number in text and its `order` in the JSON `cards` array. An unknown ID exits with status 1. With `--check-only`, the CLI also checks that the ID exists and still reports the full board count.
+
+Example card for `--shot wheel`:
 
 ```text
 Shot 02 [wheel]

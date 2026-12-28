@@ -84,9 +84,11 @@ def sentence(value):
     return value if value.endswith((".", "!", "?")) else value + "."
 
 
-def cards(rows):
+def cards(rows, shot_id=None):
     result = []
     for order, row in enumerate(rows, 1):
+        if shot_id is not None and row["id"] != shot_id:
+            continue
         camera = (
             f"Camera: {row['framing']} framing, locked at {row['start']}."
             if row["movement"] == "locked"
@@ -103,10 +105,13 @@ def cards(rows):
     return result
 
 
+def card_text(card):
+    return f"Shot {card['order']:02d} [{card['id']}]\n{card['prompt']}"
+
+
 def as_text(title, ordered):
     sections = [f"Motion board: {title} ({len(ordered)} shots)"]
-    for card in ordered:
-        sections.append(f"Shot {card['order']:02d} [{card['id']}]\n{card['prompt']}")
+    sections.extend(card_text(card) for card in ordered)
     return "\n\n".join(sections) + "\n"
 
 
@@ -114,16 +119,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", help="Local JSON planning board")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--shot", metavar="ID", help="Select one shot by its exact ID, keeping its board number")
     parser.add_argument("--check-only", action="store_true", help="Validate without rendering prompts")
     args = parser.parse_args(argv)
     try:
         title, rows = validate(read_board(args.board))
+        if args.shot is not None and not any(row["id"] == args.shot for row in rows):
+            raise InvalidBoard(f"unknown shot ID: {args.shot!r}")
         if args.check_only:
             print(f"Valid: {len(rows)} shots")
         else:
-            ordered = cards(rows)
+            ordered = cards(rows, args.shot)
             if args.format == "json":
                 print(json.dumps({"title": title, "cards": ordered}, ensure_ascii=False, indent=2))
+            elif args.shot is not None:
+                print(card_text(ordered[0]))
             else:
                 sys.stdout.write(as_text(title, ordered))
         return 0
