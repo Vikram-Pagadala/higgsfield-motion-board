@@ -46,6 +46,30 @@ The checker requires a locked shot to have still pace and matching start/end des
 
 Exit status: 0 = validated; 1 = invalid input or unreadable file; 2 = command usage error. Text is copy-ready; JSON supports scripting without parsing the printed text. Input is not executed, and the only file read is the explicit JSON board.
 
+## Framing and pace glossary
+
+**Framing** describes how much of the scene fits in the picture. **Pace** describes how quickly the camera moves. A train can race through a `still` shot. A camera can make a `slow` move around a parked train.
+
+The [model railway board](examples/railway.json) pairs each framing with one possible pace. You can mix the two columns to plan other shots.
+
+| Shot ID | Framing | Camera pace |
+| --- | --- | --- |
+| `valley` | `extreme-wide` shows the whole valley. The train is a speck between the hills. | `still` keeps the camera locked as the train enters the scene. |
+| `bridge` | `wide` fits the entire train and the bridge it crosses. | A `steady` pan follows the train at an even rate. |
+| `cab` | `medium` shows the driver from the waist up, with the cab window still in view. | A `slow` glide past the window gives us time to catch the driver's wave. |
+| `signal` | `close-up` fills the picture with the signal arm. The rest of the station drops out of view. | A `fast` tilt follows the arm as it snaps up. |
+| `wheel` | `extreme-close-up` isolates a single pin on the wheel. Even the rim falls outside the frame. | A `variable` move starts briskly and slows to a crawl near the pin. |
+
+From the repository root, validate the board, inspect one card and run the tests.
+
+```sh
+python motion_board.py examples/railway.json --check-only
+python motion_board.py examples/railway.json --shot signal
+python -m unittest discover -s tests -v
+```
+
+Expect `Valid: 5 shots`, then `Shot 04 [signal]` with `close-up framing, tilt motion at a fast pace`.
+
 ## Why Higgsfield-oriented?
 
 Higgsfield's official [camera-control catalog](https://higgsfield.ai/camera-controls) and [DoP workflow guide](https://higgsfield.ai/creator-hub/help-center/ai-models/how-do-i-use-dop) demonstrate the value of specific cinematic motion and model-side controls. The labels here are generic filmmaking terms for **planning**, not a provider preset catalog, model parameter schema, or exact model support list. Settings and preset availability vary; verify in the current interface and use the model's controls where available. The tool does no media generation, preset selection, credit calculation, or upload.

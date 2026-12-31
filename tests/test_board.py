@@ -6,10 +6,11 @@ import sys
 import tempfile
 import unittest
 
-from motion_board import InvalidBoard, validate, cards, as_text
+from motion_board import FRAMINGS, PACES, InvalidBoard, validate, cards, as_text, read_board
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "examples" / "coastal.json"
+RAILWAY = ROOT / "examples" / "railway.json"
 
 
 class MotionBoardTests(unittest.TestCase):
@@ -80,9 +81,22 @@ class MotionBoardTests(unittest.TestCase):
         _, rows = validate(p)
         self.assertIn("Cerámica", cards(rows)[0]["prompt"])
 
-    def run_cli(self, *args):
-        return subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(FIXTURE), *args],
+    def run_cli(self, *args, fixture=FIXTURE):
+        return subprocess.run([sys.executable, str(ROOT / "motion_board.py"), str(fixture), *args],
                               capture_output=True, text=True)
+
+    def test_glossary_examples_cover_all_framings_and_paces(self):
+        _, rows = validate(read_board(RAILWAY))
+        self.assertEqual({row["framing"] for row in rows}, FRAMINGS)
+        self.assertEqual({row["pace"] for row in rows}, PACES)
+
+    def test_glossary_cli_examples(self):
+        check = self.run_cli("--check-only", fixture=RAILWAY)
+        self.assertEqual((check.returncode, check.stdout), (0, "Valid: 5 shots\n"))
+        run = self.run_cli("--shot", "signal", fixture=RAILWAY)
+        self.assertEqual(run.returncode, 0)
+        self.assertTrue(run.stdout.startswith("Shot 04 [signal]\n"))
+        self.assertIn("close-up framing, tilt motion at a fast pace", run.stdout)
 
     def test_cli_json(self):
         run = self.run_cli("--format", "json")
