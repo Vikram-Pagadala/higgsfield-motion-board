@@ -1,0 +1,10 @@
+{
+  "title": "The last train through a model valley",
+  "shots": [
+    {"id": "valley", "subject": "A tiny red train", "action": "races out of a tunnel between two hills", "setting": "a model valley with a river and a distant station", "lighting": "low evening sun", "framing": "extreme-wide", "movement": "locked", "start": "a ridge above the valley", "end": "a ridge above the valley", "pace": "still", "mood": "quiet"},
+    {"id": "bridge", "subject": "The locomotive and its three carriages", "action": "cross a wooden bridge", "setting": "a bend in the river", "lighting": "golden reflections on the water", "framing": "wide", "movement": "pan", "start": "the near bank", "end": "the far bank", "pace": "steady", "mood": "buoyant"},
+    {"id": "cab", "subject": "The miniature driver framed from the waist up", "action": "waves through the open cab window", "setting": "the station platform", "lighting": "a warm lamp inside the cab", "framing": "medium", "movement": "dolly", "start": "the front edge of the cab window", "end": "the rear edge of the window", "pace": "slow", "mood": "friendly"},
+    {"id": "signal", "subject": "A red and white signal arm", "action": "swings up above the platform", "setting": "the end of the station track", "lighting": "the last strip of sunlight", "framing": "close-up", "movement": "tilt", "start": "the hinge", "end": "the raised tip of the arm", "pace": "fast", "mood": "alert"},
+    {"id": "wheel", "subject": "A brass pin on the driving wheel", "action": "catches a glint of light as the wheel starts to turn", "setting": "beneath the locomotive", "lighting": "a narrow beam from a platform lamp", "framing": "extreme-close-up", "movement": "dolly", "start": "a brisk approach along the connecting rod", "end": "a crawl beside the brass pin", "pace": "variable", "mood": "expectant"}
+  ]
+}
